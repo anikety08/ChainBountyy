@@ -1,0 +1,690 @@
+. One-line concept
+
+ChainBounty = HackerOne but fully on-chain on Polygon.
+Companies lock bounty money in smart contracts, whitehats submit bugs, and the contract handles payouts + reputation.
+
+2. Who uses it? (POVs)
+🏢 1) Company / Project (Bounty Owner)
+
+They want:
+
+to secure their smart contracts / dApps
+
+a trusted place to host bug bounties
+
+guaranteed payout system (no drama like “we won’t pay”)
+
+They can:
+
+create bounty programs
+
+deposit funds into escrow on Polygon
+
+review reports and approve/reject them
+
+pay whitehats via one click
+
+🧑‍💻 2) Whitehat / Hacker (Hunter)
+
+They want:
+
+legit bounties
+
+guaranteed payment once bug is accepted
+
+a place to build on-chain reputation
+
+They can:
+
+browse all open bounties
+
+submit bug reports (with small stake to avoid spam)
+
+earn rewards directly to wallet
+
+earn Reputation NFTs / score for each valid report
+
+🛠️ 3) Platform / Protocol (You)
+
+You:
+
+build the protocol & UI
+
+earn a small fee from each bounty payout
+
+later can decentralize into a DAO (governance over disputes, fees, etc.)
+
+3. How the flow works (end-to-end)
+
+Let’s walk through a full example.
+
+Step 1: Company creates a bounty
+
+On your website:
+
+Company connects wallet (Polygon).
+
+Fills in:
+
+Project name
+
+Scope (which contracts, domains, repos)
+
+Rewards (e.g. critical: $5k, high: $3k, medium: $1k)
+
+Rules (disclosure policy, NDA, etc.)
+
+Duration / expiry time
+
+Chooses bounty budget (e.g. 10,000 USDC).
+
+Clicks “Create Bounty” → on-chain tx:
+
+Calls BountyRegistry.createBounty()
+
+Transfers 10,000 USDC (Polygon) into Escrow contract
+
+Bounty gets a bountyId
+
+Now:
+
+Bounty is visible publicly in the frontend
+
+Funds are locked and visible on-chain → trustless.
+
+Step 2: Whitehat browses & stakes to submit
+
+Whitehat opens Bounties page.
+
+Filters by:
+
+reward size
+
+category (Solidity / frontend / infra)
+
+protocol size
+
+Clicks a specific bounty → sees full details.
+
+When they find a bug and want to submit:
+
+They click “Submit report”.
+
+They must stake a small amount, e.g. 5 MATIC or 20 USDC:
+
+This goes into Staking contract.
+
+It’s returned if the report is valid.
+
+If it’s pure spam, part or all of the stake can be slashed.
+
+They upload:
+
+Technical explanation (stored off-chain in IPFS)
+
+Steps to reproduce
+
+PoC code / screenshots
+
+Your frontend:
+
+uploads report to IPFS
+
+gets IPFS hash
+
+calls submitReport(bountyId, ipfsHash, severityGuess) on-chain
+
+Now:
+
+On-chain event ReportSubmitted is emitted
+
+Company sees there’s 1 new report
+
+Step 3: Company reviews & decides
+
+On the Company Dashboard, under “Reports”:
+
+Each report has:
+
+Severity suggested by hacker
+
+IPFS link (fetched by backend & shown in UI)
+
+Time submitted
+
+Status: Pending, Accepted, Rejected, Under Dispute
+
+Company actions:
+
+They test the bug.
+
+Decide it’s valid + severity = High.
+
+On the UI, click “Accept as High” and enter reward (e.g. 3,000 USDC).
+
+Transaction: BountyRegistry.acceptReport(reportId, payoutAmount, severity).
+
+Smart contract:
+
+checks bounty has enough funds
+
+releases payoutAmount from escrow to hacker wallet
+
+updates bounty remaining balance
+
+emits ReportAccepted event
+
+signals Staking contract to refund stake to hacker
+
+At the same time:
+
+ReputationNFT / score is updated for hacker.
+
+If they reject:
+
+they call rejectReport(reportId, reasonCode)
+
+could slash part of stake (configurable)
+
+Step 4: Reputation & history
+
+After a few accepted reports, a whitehat has:
+
+Reputation score on-chain
+
+A non-transferable NFT badge representing:
+
+total paid rewards
+
+number of accepted bugs
+
+diversity of projects
+
+This becomes their Web3 security CV.
+
+4. How Polygon is used (tech side)
+
+We’ll lean hard into Polygon to make judges happy.
+
+🔗 1) Polygon PoS as the main execution layer
+
+All on-chain actions are on Polygon PoS:
+
+Bounty creation
+
+Escrow deposits (USDC / MATIC)
+
+Report submission (staking, indexing with bountyId)
+
+Accept/reject + payouts
+
+Reputation NFTs
+
+Why Polygon helps:
+
+VERY low fees → many small submissions/payouts are possible.
+
+Fast confirmation → good UX.
+
+Already has major DeFi tokens (USDC, USDT, WETH, etc.).
+
+💰 2) Escrow Contracts on Polygon
+
+Funds locked as ERC-20 on Polygon (e.g. USDC.e).
+
+Contract holds a mapping:
+
+struct Bounty {
+    address projectOwner;
+    address token;          // ERC-20 address (USDC)
+    uint256 totalFunds;     // total locked
+    uint256 remainingFunds;
+    uint256 minStake;       // stake required per report
+    uint256 deadline;
+    bool active;
+}
+
+
+This is transparent: anyone can see if a bounty is funded or not.
+
+🧾 3) Staking + anti-spam on Polygon
+
+To prevent spam:
+
+Each report requires a stake.
+
+Contract enforces:
+
+function submitReport(uint256 bountyId, bytes32 ipfsHash) external payable {
+    require(msg.value == bounties[bountyId].minStake, "Stake required");
+    // store report
+}
+
+
+Or with ERC-20 token stake (more flexible).
+
+🏅 4) Reputation NFT on Polygon
+
+A Soulbound NFT (non-transferable), e.g. ReputationNFT.
+
+Shows hacker's rank visually.
+
+Metadata (off-chain JSON): total rewards, no. of accepted reports, etc.
+
+Minted/updated when report accepted.
+
+This is great for:
+
+Cross-project recognition.
+
+Future integrations (e.g. other bounty platforms, hiring platforms).
+
+🌉 5) Cross-chain future
+
+You can say in roadmap:
+
+Even if projects are deployed on Ethereum / Arbitrum / BSC,
+all bounty flow & payouts happen on Polygon.
+
+Cheaper, faster, still trustless, and Polygon becomes the Security Hub.
+
+That’s a really good narrative for WaveHack.
+
+5. App architecture (high-level)
+🧱 On-chain (Smart Contracts)
+
+BountyRegistry
+
+Create/edit/close bounties
+
+Store configs
+
+Link to escrow & staking
+
+EscrowVault
+
+Holds all locked funds
+
+Only allows withdrawals through acceptReport
+
+ReportManager
+
+Stores minimal info on-chain (bountyId, reporter, status, IPFS hash)
+
+Emits events you index off-chain
+
+Staking / Slashing
+
+Handles deposits/withdrawals of stake
+
+Slash logic on rejected spammy reports
+
+ReputationNFT
+
+SBT minted per hacker
+
+Upgraded on each accepted report
+
+You can combine some of these into 1–2 core contracts for MVP.
+
+🖥️ Off-chain
+
+Backend / API (Node.js / NestJS / Express)
+
+List bounties, reports, stats
+
+Fetch data from The Graph / RPC
+
+Sign server-generated messages (if needed)
+
+Handle webhooks (later)
+
+DB (PostgreSQL / MongoDB)
+
+Cache things like:
+
+project logos
+
+bug titles
+
+user profiles and social links
+
+Not critical, but improves UX & fast queries.
+
+Storage (IPFS / Web3.Storage / Pinata)
+
+Bug report content
+
+Attachments, PoC, screenshots
+
+You only put the IPFS CID on-chain.
+
+🎨 Frontend (Next.js)
+
+Use:
+
+Next.js + React
+
+wagmi + viem / ethers for contract calls
+
+WalletConnect, MetaMask, Rabby etc.
+
+Tailwind for clean UI
+
+6. Pages & UX – what your web app will have
+
+Let’s break it by sections.
+
+🏠 1) Landing Page (Public)
+
+Goal: Explain what ChainBounty is and show traction.
+
+Sections:
+
+Hero: “Decentralized Bug Bounty Platform on Polygon”
+
+Buttons:
+
+Launch App
+
+Create Bounty
+
+Become a Whitehat
+
+Stats:
+
+Total bounties
+
+Total paid to hackers
+
+Number of projects
+
+Carousel of partner logos (even fake/sample at start)
+
+🔍 2) Bounties Explorer Page (Public/Logged-in)
+
+List of all bounties:
+
+Columns:
+
+Project name
+
+Total pool (e.g. 10,000 USDC)
+
+Max reward
+
+Category (DeFi / NFT / infra)
+
+Network (Ethereum/Polygon/etc)
+
+Time left
+
+Status: Active / Paused / Ended
+
+Filters:
+
+Reward size
+
+Category
+
+Active only
+
+My submissions
+
+Clicking a bounty → opens Bounty Detail Page.
+
+📄 3) Bounty Detail Page
+
+Shows:
+
+Project name + logo
+
+Short description
+
+Total bounty pool and remaining funds
+
+Reward tiers (Critical/High/Medium/Low)
+
+Scope:
+
+contract addresses
+
+repo links
+
+domains in-scope
+
+Rules:
+
+no DDoS
+
+no user data leaks
+
+how to contact team
+
+Timeline (start/end)
+
+Submit Report button
+
+Also:
+
+History of accepted reports (just counts, no sensitive info)
+
+Security contact info.
+
+🧑‍💻 4) Whitehat Dashboard
+
+Only visible after wallet connection.
+
+Tabs:
+
+a) Overview
+
+Total earned rewards
+
+Current reputation level
+
+Active submissions (pending)
+
+Last payout
+
+b) My Submissions
+
+Table:
+
+Bounty name
+
+Severity you reported
+
+Status: Pending, Accepted, Rejected, Disputed
+
+Reward (if accepted)
+
+Link to report details (off-chain, private)
+
+c) Reputation
+
+Show Reputation NFT
+
+Show rank (Bronze/Silver/Gold/Legend)
+
+On-chain badge viewer
+
+📝 5) Submit Report Page
+
+Steps:
+
+Warning + scope summary
+
+Form:
+
+Vulnerability title
+
+Impact (what happens)
+
+Category (RCE, re-entrancy, overflow, etc.)
+
+Affected contract / function
+
+Steps to reproduce
+
+PoC link or code
+
+Click “Upload & Stake”:
+
+frontend uploads JSON to IPFS
+
+shows stake requirement (e.g. 5 MATIC)
+
+user approves + signs tx
+
+Confirmation page with:
+
+Report ID
+
+On-chain tx hash
+
+Estimated review time
+
+🏢 6) Company Dashboard
+
+Tabs:
+
+a) My Bounties
+
+List of bounties they created
+
+Status (Active / Paused / Closed)
+
+Remaining pool balance
+
+New reports count
+
+Buttons:
+
+View reports
+
+Deposit more funds
+
+Pause/Close bounty
+
+b) Reports
+
+For a selected bounty:
+
+List of submissions (no public PII)
+
+Filter: pending / accepted / rejected
+
+For each report:
+
+View IPFS content
+
+See reporter wallet (maybe masked)
+
+Buttons:
+
+“Accept & Pay” (choose severity + reward)
+
+“Reject” (choose reason)
+
+“Request More Info” (optional off-chain messaging later)
+
+When they click “Accept & Pay”:
+
+Transaction → acceptReport(reportId, amount, severity)
+
+When they click “Reject”:
+
+Transaction → rejectReport(reportId, reasonCode)
+
+c) Settings
+
+company profile (logo, name, website)
+
+team members (multi-sig owners in later version)
+
+default bounty templates.
+
+🧑‍⚖️ 7) Admin / Protocol Dashboard (for you)
+
+Later (for decentralization & WaveHack roadmap):
+
+Global stats
+
+Fee settings
+
+Dispute resolution overview
+
+Treasury balance (fees earned)
+
+7. Extra “big” features to impress judges
+
+You can mention these as planned / roadmap:
+
+1) Multi-tier rewards in a single bounty
+
+One bounty can pay multiple hackers for different issues.
+
+Smart contract supports multiple payouts until pool is empty.
+
+2) Auto-timeout protection
+
+If company doesn’t respond in X days, report goes into dispute queue or auto-accepted (optional design).
+
+This protects hackers from ghosting.
+
+3) Dispute system (later)
+
+If hacker thinks rejection is unfair:
+
+can escalate to ChainBounty Council / DAO.
+
+Council votes and calls special function to override payout.
+
+4) Protocol Fees & Token (future)
+
+Take 1–3% fee on payouts.
+
+Fees go into treasury.
+
+Later you can launch a governance token to manage:
+
+arbitration
+
+listing rules
+
+fee rates
+
+5) Cross-chain support
+
+Bounty scope can be ANY chain (Ethereum, Arbitrum…).
+
+Payment happens on Polygon, always cheap.
+
+This makes Polygon the security + payout hub.
+
+8. How you present this in WaveHack
+
+In your submission, you can structure it like:
+
+Problem: Security reports are centralized, trust-based, slow, and payments can be delayed or denied.
+
+Solution: ChainBounty – a decentralized bug bounty platform fully on Polygon with:
+
+on-chain escrow
+
+stake-to-report mechanism
+
+trustless payouts
+
+on-chain reputation
+
+Why Polygon:
+
+cheap tx → many submissions & payouts
+
+strong DeFi & infra ecosystem
+
+fits perfectly in DeFi + Infra category
+
+can become security infrastructure for projects across multiple chains.

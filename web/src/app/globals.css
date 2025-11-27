@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #01030a;
+  --foreground: #f5f7ff;
+  --surface: rgba(10, 14, 25, 0.8);
+  --surface-solid: #0b1120;
+  --outline: rgba(255, 255, 255, 0.08);
+  --brand-soft: rgba(139, 92, 246, 0.18);
+  --accent-soft: rgba(56, 189, 248, 0.12);
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--background);
+  background-image: radial-gradient(
+      circle at 10% 20%,
+      rgba(139, 92, 246, 0.3),
+      transparent 45%
+    ),
+    radial-gradient(circle at 80% 0%, rgba(56, 189, 248, 0.25), transparent 40%),
+    radial-gradient(circle at 40% 80%, rgba(251, 191, 36, 0.12), transparent 45%);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans);
+  overflow-x: hidden;
+  position: relative;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.05), transparent 65%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+@layer utilities {
+  .glass {
+    background-color: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 1.5rem;
+    backdrop-filter: blur(18px);
+  }
+
+  .surface-card {
+    background: linear-gradient(135deg, rgba(9, 11, 20, 0.95), rgba(16, 20, 38, 0.94));
+    border-radius: 1.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 30px 80px rgba(3, 7, 18, 0.5);
+  }
+
+  .chip {
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 0.35rem 0.9rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .grid-overlay {
+    position: relative;
+  }
+
+  .grid-overlay::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(
+        rgba(255, 255, 255, 0.03) 1px,
+        transparent 1px
+      ),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.25),
+      transparent
+    );
+  }
+
+  .glow-ring {
+    position: relative;
+  }
+
+  .glow-ring::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(145deg, rgba(139, 92, 246, 0.6), rgba(59, 130, 246, 0.3));
+    -webkit-mask:
+      linear-gradient(#000, #000) content-box,
+      linear-gradient(#000, #000);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    opacity: 0.8;
+  }
+}
